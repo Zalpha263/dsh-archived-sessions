@@ -65,9 +65,10 @@ dsh plugin --profile web remove dsh-archived-sessions
 
 ## 开发者
 
-- `lib/index.js` —— Host 半区：注册 `archivedSessions` 远程服务（`list` / `preview` / `restore` / `deleteSession` / `planDelete` / `deleteSessions` / `scanOrphans` / `purgeOrphans` / `purgeStaleRecords`）、待删除队列、归档集合写入与消息数缓存。
+- `lib/index.js` —— Host 半区入口：注册 `archivedSessions` 远程服务（`list` / `preview` / `restore` / `deleteSession` / `planDelete` / `deleteSessions` / `scanOrphans` / `purgeOrphans` / `purgeStaleRecords`）、预览文本提取与 `apply` 编排；待删除队列、归档集合写入与消息数缓存已下沉到 `lib/host/`。
+- `lib/host/` —— Host 侧按接缝拆出的模块：`pending-store.js`（待删除队列落盘与最近删除记忆）、`archive.js`（归档集合原地写/回滚、stopActivity 请求）、`count-cache.js`（消息数 LRU + 并发队列）、`deletion.js`（日志目录删除、purge、子树切分与级联挑选）、`drain.js`（删除账本与队列排水）。
 - `lib/logs.js` —— Host 的只读日志/介质辅助（纯函数）：`resolveSessionDir`、`loadSnapshots`、`buildById`、`subtreeOf`、`probeLogState`、路径工具。
-- `lib/client.js` —— Client 半区，web 模块加载器格式，注册设置页的「归档会话」入口。
+- `lib/client.js` —— Client 半区，web 模块加载器格式（loader 不支持相对 require，故为单文件，内部按 8 节组织），注册设置页的「归档会话」入口。
 - `lib/plan.js` —— 纯策略函数（子会话分类 / 级联模式 / 确认词 / 结果汇总 / 孤儿三类分拣）。
 - `icon.svg` —— 16×16 单色线性图标（`stroke="currentColor"`），由 manifest 的 `icon` 字段引用。
 - `cordis.patch.yml` —— bundle 层注册行（id: `archived-sessions`）。
