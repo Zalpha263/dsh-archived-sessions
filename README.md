@@ -33,7 +33,7 @@
 
 ## 安装
 
-要求：DSH **`>=0.3.0-rc.1 <0.4.0-0`**（`engines.dsh`；`peerDependencies` 是同一范围，兼容只认 peer 的旧闸门）与 [pnpm](https://pnpm.io/zh/)。已核对宿主：桌面内建运行时 **`0.3.0-rc.1`**（`app.asar`，构建 `644b8bfa`）—— 兼容闸门、组成解析、Host 激活、客户端产物注册均通过（隔离 profile 实测）；0.2.x 不再声明。
+要求：DSH **`>=0.2.0-rc.1 <0.4.0-0`**（`engines.dsh`；`peerDependencies` 同一范围，兼容只认 peer 的旧闸门）与 [pnpm](https://pnpm.io/zh/)。范围下限按逐个契约核对得出：`sessions.get`、`sessionPersistence.list`/`stat`/`resolveCurrentLog`、`sessionQuery.readSession`/`readSurface`/`readTitleSnapshot`/`listSessions`、`storageDomain`、`workspaceRegistry`（`archivedSessionIds`/`archiveSession`/`unarchiveSession`/`detachSession`）、`shell.resolve`/`execute`、`settings.section`、`remote.$mount` 在 `0.2.0-rc.1` 的发布包里全部存在；`0.2.2-rc.3 → 0.3.0-rc.1` 走廊内无接口变更。已在本机 0.3.0-rc.1（隔离 profile）实测加载。
 
 ```bash
 # 发布态：钉死提交，最稳定
@@ -89,6 +89,10 @@ dsh plugin --profile web remove dsh-archived-sessions
 - **生命周期**：Host 的 boot 清扫定时器与计数缓存由 `ctx.effect` 持有，dispose 时清掉；Client 的 `load()` 有请求代际守卫，async `apply` 在 `await $mount` 之后注册 effect 前先检查 fiber 是否已 dispose（Cordis 4 对已 dispose 的 fiber 抛 `INACTIVE_EFFECT`），必要时立即释放已挂载的 namespace。
 
 ## 更新日志
+
+### v1.7.1
+- **放宽兼容范围**：`engines.dsh` / peer 由 `>=0.3.0-rc.1 <0.4.0-0` 放宽为 **`>=0.2.0-rc.1 <0.4.0-0`** —— 同一份源码覆盖 0.2.0-rc.1 到 0.3.x。依据是把本插件用到的每个宿主契约在 `0.2.0-rc.1` 的**发布包**里逐个核对（`sessions.get`、`sessionPersistence.list/stat/resolveCurrentLog`、`sessionQuery.*`、`storageDomain`、`workspaceRegistry` 的四个方法、`shell.resolve/execute`、`settings.section`、`remote.$mount`），全部存在；0.2.2-rc.3 → 0.3.0-rc.1 走廊内也没有接口变更。
+- **注意**：仓库内 `node_modules` 的 `@deepseek-ai/dsh-typert-protocol@0.3.0-rc.1` 只服务单元测试与本机 `link:` 开发（0.3.x 宿主，它与 cordis 4.2.0 绑定）；从 GitHub/tarball 安装时 peer 由 profile 的运行时锚点解析成**宿主自带**的副本，所以 0.2.x 宿主不会跑到 0.3.0 的协议。
 
 ### v1.7.0
 - **适配 DSH 0.3.0-rc.1**：`engines.dsh` 与 `peerDependencies` 统一为 **`>=0.3.0-rc.1 <0.4.0-0`**（不再声明 0.2.x 兼容）；`devDependencies` 对齐宿主同代（`@deepseek-ai/dsh-typert-protocol` `0.3.0-rc.1`、`@deepseek-ai/cordis` `~4.2.0`）并刷新仓库内 `node_modules` —— `link:` 安装时仓库自带的旧协议副本会**遮蔽宿主**（旧 typert 读 `ctx.root`，cordis 4.2.0 已移除该属性），表现为 Host 半区根本不激活。
