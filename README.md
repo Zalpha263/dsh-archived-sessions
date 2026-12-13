@@ -33,7 +33,7 @@
 
 ## 安装
 
-要求：DSH `>=0.2.0-rc.1 <0.3.0-0`（由 `engines.dsh` 声明；`peerDependencies` 里保留 typert-protocol 的同范围声明，0.2.0-rc.2 的闸门只认 peer）与 [pnpm](https://pnpm.io/zh/)。已核对宿主（静态契约核对，安装后仍需在目标宿主冒烟）：**`0.2.0-rc.2`（web 宿主 / npm 全局 CLI）** 与 **`0.2.1-rc.2`（桌面应用当前内建运行时）** —— 兼容性闸门、组成解析、Host 激活、客户端产物注册均通过；上一轮逐点静态核对基线为 `0.2.1-rc.1`，rc.2 上已完成加载激活，行为仍需按下方步骤冒烟。
+要求：DSH **`>=0.3.0-rc.1 <0.4.0-0`**（`engines.dsh`；`peerDependencies` 是同一范围，兼容只认 peer 的旧闸门）与 [pnpm](https://pnpm.io/zh/)。已核对宿主：桌面内建运行时 **`0.3.0-rc.1`**（`app.asar`，构建 `644b8bfa`）—— 兼容闸门、组成解析、Host 激活、客户端产物注册均通过（隔离 profile 实测）；0.2.x 不再声明。
 
 ```bash
 # 发布态：钉死提交，最稳定
@@ -89,6 +89,11 @@ dsh plugin --profile web remove dsh-archived-sessions
 - **生命周期**：Host 的 boot 清扫定时器与计数缓存由 `ctx.effect` 持有，dispose 时清掉；Client 的 `load()` 有请求代际守卫，async `apply` 在 `await $mount` 之后注册 effect 前先检查 fiber 是否已 dispose（Cordis 4 对已 dispose 的 fiber 抛 `INACTIVE_EFFECT`），必要时立即释放已挂载的 namespace。
 
 ## 更新日志
+
+### v1.7.0
+- **适配 DSH 0.3.0-rc.1**：`engines.dsh` 与 `peerDependencies` 统一为 **`>=0.3.0-rc.1 <0.4.0-0`**（不再声明 0.2.x 兼容）；`devDependencies` 对齐宿主同代（`@deepseek-ai/dsh-typert-protocol` `0.3.0-rc.1`、`@deepseek-ai/cordis` `~4.2.0`）并刷新仓库内 `node_modules` —— `link:` 安装时仓库自带的旧协议副本会**遮蔽宿主**（旧 typert 读 `ctx.root`，cordis 4.2.0 已移除该属性），表现为 Host 半区根本不激活。
+- **走廊核对（0.2.2-rc.3 → 0.3.0-rc.1，逐文件源码 diff）**：`sessions.get`、`sessionPersistence.list`/`stat`/`resolveCurrentLog`、`sessionQuery.readSession`/`readSurface`/`readTitleSnapshot`/`listSessions`、`storageDomain.get('workspace')`、`workspaceRegistry`（`archivedSessionIds` / `archiveSession(id,{stopActivity})` / `unarchiveSession` / `detachSession`）、`shell.resolve`/`execute`、`settings.section` 槽位与 `{close}` owner props、`remote.$mount` + strict codec —— 全部未变；被移除的 `sessionQuery.inspectSession` 本插件不使用。`lib/` 零改动。
+- **验证**：`npm test` 22/22（plan 7 / host 12 / client 3；host 用真实 cordis 4.2.0 + typert-protocol 0.3.0-rc.1）；`node --check` 全过；隔离的 0.3.0-rc.1 profile 真实挂载通过（bundle 激活、client.js 可从 `/plugins` 取到）。
 
 ### v1.6.1
 - **修复（P1）：停止活动不再是空操作。** `archiveSession(id, { stopActivity: true })` 对已归档 id 直接返回（不写、不问、不停止），而本插件删除的会话全部已归档。现在 Host 先 `unarchiveSession(id)`、再带 `stopActivity` 重新归档，`workspace/session-stop` 才会真正派发；重新归档失败时用存储域补偿写回归档集合，并把失败原因带回 UI。新增 Host 测试用「记录调用 + 模拟早退」的 registry stub 钉住调用顺序。
